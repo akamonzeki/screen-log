@@ -1,0 +1,64 @@
+name: Claude Auto Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        id: review
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            このプルリクエストをレビューしてください。観点:
+            - バグや不具合の可能性
+            - セキュリティ上の問題
+            - パフォーマンス
+            - コード品質・可読性
+            - docs/requirements.md（要件）と docs/api.md（API仕様）への準拠
+            - README.md の構成ルール（`android/` と `server/` が互いのファイルを参照しないこと）への準拠
+
+            注意:
+            - PRのブランチはカレントディレクトリにチェックアウト済みです。
+            - 差分は `gh pr diff` で確認してください。
+            - 具体的な問題は `mcp__github_inline_comment__create_inline_comment`（`confirmed: true` を付ける）で該当行にインラインコメントしてください。
+            - 全体の総評は `gh pr comment` で1件だけ投稿してください。
+            - コメントはすべて日本語で書いてください。
+            - 問題がなければ、その旨を短く総評に書くだけで構いません。
+
+            最後に、マージを止めるべき重大な問題があるかを判定して返してください。
+            - 重大な問題: 不具合、セキュリティ上の問題、収集・送信・保存する使用時間データや Journiv に書き込む内容を誤らせる変更、docs/ の要件・API仕様と食い違う振る舞い、`android/` と `server/` の相互参照。
+            - 重大でない問題: 可読性や命名の改善提案、軽微なリファクタリングの提案。
+            - 画面デザインが変わる変更（Android アプリのレイアウト、配色、文字の大きさ、余白、アイコン、画面の文言、表示要素の追加・削除など、利用者が見る画面の見た目が変わるもの）は、人が画面を確認してからマージするため、問題がなくても `blocking` を true にしてください。総評にも、画面デザインの変更を含むため自動マージしない旨を書いてください。見た目が変わらないコードの変更は対象外です。
+            - 判定に迷う場合は重大な問題ありとしてください。
+            - `blocking` には重大な問題があれば true、なければ false を、`reason` には判定の理由を日本語で1〜2文で入れてください。
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --json-schema '{"type":"object","properties":{"blocking":{"type":"boolean"},"reason":{"type":"string"}},"required":["blocking","reason"]}'
+
+      - name: 重大な問題があればレビューを失敗にする
+        env:
+          RESULT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          echo "$RESULT" | jq -r '.reason // "判定結果がない"'
+          [ "$(echo "$RESULT" | jq -r '.blocking')" = "false" ]
