@@ -27,7 +27,7 @@ flowchart LR
     subgraph Server["homeserver"]
         API["screen-log API<br/>192.168.1.101:8002"] --> DB[("SQLite")]
         T["systemd timer 06:30 JST<br/>docker exec … summary run"] --> DB
-        T --> J["Journiv<br/>「記録」ジャーナル / 運動記録エントリ"]
+        T --> J["Journiv<br/>「記録」ジャーナル / スクリーンタイム エントリ"]
     end
     U -- "HTTP + Bearer (LAN)" --> API
 ```
@@ -54,26 +54,26 @@ flowchart LR
 | 日次バッチ | 同じイメージの CLI `python -m screenlog summary run [--date D]` / `dry-run`。ホストの systemd timer(06:30 JST、`Persistent=true`)から `docker exec` で起動。直近 2 日分を毎回作り直す |
 | Journiv 接続 | Journiv の docker ネットワークに外部ネットワークとして参加して直接接続(ネットワーク名は未確認) |
 | 配置 | コードは `/srv/screen-log` に clone してビルド、compose は home-server リポジトリ側(`~/docker/screen-log/compose.yaml`) |
-| 設定 | 環境変数(`.env`):`API_TOKEN`, `JOURNIV_URL`, `JOURNIV_EMAIL`, `JOURNIV_PASSWORD`, `JOURNIV_JOURNAL`, `TIMEZONE=Asia/Tokyo`, `LOOKBACK_DAYS=2` |
+| 設定 | 環境変数(`.env`):`API_TOKEN`, `JOURNIV_URL`, `JOURNIV_EMAIL`, `JOURNIV_PASSWORD`, `JOURNIV_JOURNAL=記録`, `TIMEZONE=Asia/Tokyo`, `LOOKBACK_DAYS=2` |
 
 - 受信:`(device_id, package, start)` をキーに upsert(冪等)。詳細は [docs/api.md](docs/api.md)
 - 集計:日をまたぐセッションは集計時に `TIMEZONE` の 0:00 で分割。ランチャー等の除外も集計時に行い、生データはすべて残す
 
 ### Journiv への書き込み
 
-- **health-sync と同じエントリに追記する**:「記録」ジャーナル(現「運動記録」ジャーナルを改名予定)の、タグ `health`・タイトル「運動記録」のエントリ
-  - エントリが無ければ同じタイトル・タグで作る(後から動く health-sync はそれを見つけて自分のブロックを足す)
-- health-sync は本文中の **最初の `------` 行 2 本**の間を自分のブロックとして置き換える。screen-log はそれと衝突しないよう、別の区切り線で囲んだ自分のブロックだけを置き換える:
+- 「記録」ジャーナル(現「運動記録」ジャーナルを改名予定)に、**1日1件の「スクリーンタイム」エントリ**を作る。health-sync の「運動記録」エントリとは別にする
+  - エントリの特定:その日(`TIMEZONE` 基準)・タグ `screentime`・タイトル「スクリーンタイム」。health-sync(タグ `health`・タイトル「運動記録」)とは重ならない
+  - 記録時刻は health-sync と同じくその日の 23:59
+- 本文は health-sync と同じく区切り線 `------` 2本の内側だけを作り直す。外側に手で書いた文章は残す
 
   ```
-  ====== スクリーンタイム ======
+  ------
   【合計】3時間12分
   【アプリ別トップ5】…
   【時間帯】…
-  ====== スクリーンタイム ======
+  ------
   ```
-  - screen-log のブロック内に `------` だけの行を書かない
-- 書き込みは `expected_updated_at`(楽観ロック)付き。health-sync と衝突して失敗しても、翌日の実行(直近 2 日分)でやり直される
+- 内容が変わっていなければ更新しない。更新は `expected_updated_at`(楽観ロック)付き
 - Journiv クライアントは health-sync の `Journiv` クラスとブロック置換をコピーして使う(リポジトリをまたいだ共通化はしない)
 
 ### Android(`android/`)
