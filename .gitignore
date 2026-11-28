@@ -1,0 +1,37 @@
+# ---- 共通
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+
+# ---- 秘密情報
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+
+# ---- Android (android/)
+.gradle/
+build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.iml
+
+# ---- Server (server/)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+server/data/
+*.db
+*.sqlite3
