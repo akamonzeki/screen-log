@@ -8,6 +8,7 @@ screen-log/
 ├── android/     # Android Studio プロジェクト(Kotlin + Jetpack Compose)
 ├── server/      # 受信 API + 日次サマリー(Python / FastAPI / SQLite, Docker)
 ├── docs/
+│   ├── requirements.md  # 要件
 │   └── api.md   # アプリ→サーバーの API 仕様(android と server の唯一の共通点)
 ├── .gitignore
 └── README.md
@@ -51,10 +52,10 @@ flowchart LR
 | API | FastAPI + uvicorn |
 | DB | SQLite(標準 `sqlite3`、ORM なし)。`./data/screenlog.db` を bind mount |
 | 認証 | 固定の API トークン(`Authorization: Bearer`) |
-| 日次バッチ | 同じイメージの CLI `python -m screenlog summary run [--date D]` / `dry-run`。ホストの systemd timer(06:30 JST、`Persistent=true`)から `docker exec` で起動。直近 2 日分を毎回作り直す |
+| 日次バッチ | 同じイメージの CLI `python -m screenlog summary run [--date D]` / `dry-run`。ホストの systemd timer(06:30 JST、`Persistent=true`)から `docker exec` で起動。新しいデータが届いた日(とその後ろ 7 日)を作り直す([requirements.md](docs/requirements.md)) |
 | Journiv 接続 | Journiv の docker ネットワークに外部ネットワークとして参加して直接接続(ネットワーク名は未確認) |
 | 配置 | コードは `/srv/screen-log` に clone してビルド、compose は home-server リポジトリ側(`~/docker/screen-log/compose.yaml`) |
-| 設定 | 環境変数(`.env`):`API_TOKEN`, `JOURNIV_URL`, `JOURNIV_EMAIL`, `JOURNIV_PASSWORD`, `JOURNIV_JOURNAL=記録`, `TIMEZONE=Asia/Tokyo`, `LOOKBACK_DAYS=2` |
+| 設定 | 環境変数(`.env`):`API_TOKEN`, `JOURNIV_URL`, `JOURNIV_EMAIL`, `JOURNIV_PASSWORD`, `JOURNIV_JOURNAL=記録`, `TIMEZONE=Asia/Tokyo` |
 
 - 受信:`(device_id, package, start)` をキーに upsert(冪等)。詳細は [docs/api.md](docs/api.md)
 - 集計:日をまたぐセッションは集計時に `TIMEZONE` の 0:00 で分割。ランチャー等の除外も集計時に行い、生データはすべて残す
