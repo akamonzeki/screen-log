@@ -1,0 +1,4 @@
+<resources>
+    <!-- 画面は Compose の MaterialTheme で描く。ここは起動時のウィンドウ用 -->
+    <style name="Theme.ScreenLog" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

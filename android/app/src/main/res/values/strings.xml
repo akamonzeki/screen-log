@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">screen-log</string>
+    <string name="permission_granted">使用状況へのアクセス: 許可済み</string>
+    <string name="permission_denied">使用状況へのアクセス: 未許可</string>
+    <string name="permission_explain">アプリごとの使用時間を記録するには、設定画面で「使用状況へのアクセス」を許可してください。</string>
+    <string name="permission_open_settings">設定を開く</string>
+</resources>
