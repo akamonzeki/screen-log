@@ -113,6 +113,19 @@ android/app/src/main/java/io/github/akamonzeki/screenlog/
 
 GitHub Actions を `paths:` で `android/**` と `server/**` に分けて実行する。
 
+## 開発
+
+```sh
+# Android(JDK 17 以上。Android Studio で android/ を開いてもよい)
+cd android && ./gradlew assembleDebug testDebugUnitTest lintDebug
+
+# server
+cd server && pip install -r requirements-dev.txt && python -m pytest -q
+API_TOKEN=dev DB_PATH=./data/screenlog.db python -m screenlog serve --host 127.0.0.1
+```
+
+CI(`.github/workflows/`)は android / server を `paths:` で分けて実行する。android はデバッグ APK を成果物として残す。
+
 ## マイルストーン
 
 1. リポジトリの雛形と docs/api.md の作成
